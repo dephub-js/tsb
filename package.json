@@ -1,0 +1,76 @@
+{
+  "name": "@dephub/tsb",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Type-check and build TypeScript projects with alias rewriting, extension emission, and compile-time defines.",
+  "types": "dist/index.d.ts",
+  "main": "dist/index.js",
+  "bin": {
+    "tsb": "./dist/cli.js"
+  },
+  "scripts": {
+    "prepublishOnly": "pnpm check && pnpm test && pnpm build",
+    "release": "pnpm publish",
+    "docs": "lineo md 'src/**/*.ts' --outFile code.md --outDir temp",
+    "test": "node --test",
+    "check": "pnpm fmt && pnpm lint && pnpm check-types",
+    "check-types": "tsc --noEmit --skipLibCheck",
+    "lint": "eslint . --fix --max-warnings 0",
+    "fmt": "prettier --write .",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm check && pnpm build",
+    "pack": "pnpm pack",
+    "build": "node src/cli.ts b --no-noEmit"
+  },
+  "keywords": [
+    "cli",
+    "ts",
+    "tsb",
+    "tsc",
+    "node",
+    "build",
+    "typescript",
+    "javascript"
+  ],
+  "author": {
+    "name": "Estarlin R",
+    "email": "dev@estarlincito.com",
+    "url": "https://estarlincito.com"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/dephub-js/tsb#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dephub-js/tsb.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dephub-js/tsb/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@dephub/colors": "^1.0.2",
+    "@dephub/command": "^3.0.2",
+    "@typescript/native": "npm:typescript@^7.1.2"
+  },
+  "devDependencies": {
+    "@dephub/eslint-ts": "^1.0.8",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "6.0.3"
+  },
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@10.30.3"
+}
