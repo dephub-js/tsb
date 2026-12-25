@@ -8,7 +8,7 @@
 ## Features ✨
 
 - ✅ Type-checks before emitting and skips output when diagnostics are found
-- 🔀 Rewrites path aliases in `import` and `export` declarations to relative paths
+- 🔀 Rewrites path aliases in `import` and `export` declarations to relative paths (package.json imports required).
 - 🔗 Converts TypeScript extensions in those declarations to JavaScript ones
 - 🧩 Replaces identifiers with `define` values, including fields from `package.json`
 - ✂️ Skips declaration files for selected source files
@@ -53,6 +53,8 @@ await builder({
 ### Configuration ⚙️
 
 `define` and `excludeDeclarations` are top-level keys in your tsconfig file. A `define` value starting with `$` is read from `package.json`.
+
+**`tsconfig.json`**
 
 ```json
 {

@@ -15,8 +15,9 @@ import {
   isExportDeclaration,
   isImportDeclaration,
 } from '@typescript/native/ast/is';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 /** Options for rewriting an import or export module specifier. */
 export interface ModuleSpecifierOptions {
@@ -109,8 +110,8 @@ function resolveRelativeSpecifier(
   specifier: string,
 ): string {
   const sourceUrl = pathToFileURL(sourceFileName);
-  const resolvedModuleUrl = import.meta.resolve(specifier, sourceUrl);
-  const resolvedModulePath = fileURLToPath(resolvedModuleUrl);
+  const req = createRequire(sourceUrl);
+  const resolvedModulePath = req.resolve(specifier);
 
   let relativeImport = path.relative(
     path.dirname(sourceFileName),
