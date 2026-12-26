@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { Command, CommandError } from '@dephub/command';
 
-import { builder } from '#/core/builder.ts';
+import { builder, type BuilderOptions } from '#/core/builder.ts';
 import { logError } from '#/utils/log.ts';
 import { __PKG_DESCRIPTION__, __PKG_VERSION__, PKG_NAME } from '#/utils/pkg.ts';
 
@@ -30,8 +30,12 @@ cmd
     description: 'Suppress build output',
     kind: 'flag',
   })
-  .option('emptyOutDir', {
-    description: 'Remove output directory before building',
+  .option('noEmptyOutDir', {
+    description: 'Do not remove the output directory before building',
+    kind: 'flag',
+  })
+  .option('noSkipEmptyEmit', {
+    description: 'Do not skip empty declaration files (`export {};`)',
     kind: 'flag',
   })
   .option('excludeDeclarations', {
@@ -39,9 +43,23 @@ cmd
     kind: 'variadic',
     optional: true,
   })
-  .handler(async ({ args, options, unparsed: commandLine }) => {
-    await builder({ ...options, ...args, commandLine });
-  });
+  .handler(
+    async ({
+      args,
+      options: { noEmptyOutDir, noSkipEmptyEmit, ...options },
+      unparsed: commandLine,
+    }) => {
+      await builder({
+        ...({
+          emptyOutDir: !noEmptyOutDir,
+          skipEmptyEmit: !noSkipEmptyEmit,
+          ...options,
+        } satisfies Partial<BuilderOptions>),
+        ...args,
+        commandLine,
+      });
+    },
+  );
 
 try {
   await cmd.run();

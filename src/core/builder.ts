@@ -46,6 +46,9 @@ export interface BuilderOptions extends CompilerOptions {
   /** Suppresses all logs except errors. */
   silent: boolean;
 
+  /** Skips writing declaration files that only emit an empty placeholder (`export {};`). */
+  skipEmptyEmit: boolean;
+
   /** Path to the tsconfig file, relative to `cwd`. */
   tsconfig: string;
 }
@@ -57,6 +60,7 @@ export interface BuilderOptions extends CompilerOptions {
  * @param options.cwd - Working directory. Defaults to `process.cwd()`.
  * @param options.tsconfig - Config path relative to `cwd`. Tries `tsconfig.build.json` first, then falls back to `tsconfig.json`.
  * @param options.silent - Suppresses all logs except errors, including diagnostics. Defaults to `false`.
+ * @param options.skipEmptyEmit - Skips writing declaration files that only emit an empty placeholder (`export {};`). Defaults to `true`.
  * @param options.emptyOutDir - Removes the output directory once diagnostics pass when `noEmit` is not enabled. Defaults to `true`.
  * @param options.fileNames - Files added to those from the config. Defaults to `[]`.
  * @param options.define - Identifier replacements merged with the config's `define`, which takes precedence. Defaults to `{}`.
@@ -78,6 +82,7 @@ export async function builder({
   excludeDeclarations = [],
   fileNames = [],
   silent = false,
+  skipEmptyEmit = true,
   tsconfig,
   ...options
 }: Partial<BuilderOptions> = {}) {
@@ -204,6 +209,11 @@ export async function builder({
 
       if (sourceFileName) {
         const { sourceFile } = await api.createSourceFile(rootedFilePath, text);
+
+        // Skip files whose emitted output is only `export {};`.
+        if (skipEmptyEmit && text.trim() === 'export {};') {
+          continue;
+        }
 
         // Skip declaration output for source files listed in excludeDeclarations.
         if (
