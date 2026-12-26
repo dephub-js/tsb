@@ -1,8 +1,8 @@
 {
   "name": "@dephub/tsb",
   "type": "module",
-  "version": "1.0.1",
-  "description": "Type-check and build TypeScript projects with alias rewriting, extension emission, and compile-time defines.",
+  "version": "1.0.2",
+  "description": "Type-check and build TypeScript projects with alias rewriting, import extension conversion, and compile-time defines.",
   "types": "dist/index.d.ts",
   "main": "dist/index.js",
   "bin": {
@@ -20,7 +20,7 @@
     "clean": "rm -rf dist",
     "prepack": "pnpm check && pnpm build",
     "pack": "pnpm pack",
-    "build": "node src/cli.ts b --no-noEmit"
+    "build": "node src/cli.ts build"
   },
   "keywords": [
     "cli",
@@ -60,7 +60,7 @@
     "@typescript/native": "npm:typescript@^7.1.2"
   },
   "devDependencies": {
-    "@dephub/eslint-ts": "^1.0.8",
+    "@dephub/eslint-ts": "^1.0.9",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",

@@ -8,6 +8,7 @@ import {
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
+import { canAccess } from '#/utils/access.ts';
 import { visit } from '#/utils/ast-visit.ts';
 import { type Define, resolveDefine } from '#/utils/define.ts';
 import { isRecord } from '#/utils/is.ts';
@@ -42,9 +43,6 @@ export interface BuilderOptions extends CompilerOptions {
   /** Files compiled in addition to those from the config. */
   fileNames: string[];
 
-  /** Forces `noEmit` to `false`, overriding `tsconfig` and CLI `noEmit`. */
-  noNoEmit: boolean;
-
   /** Suppresses all logs except errors. */
   silent: boolean;
 
@@ -57,23 +55,20 @@ export interface BuilderOptions extends CompilerOptions {
  *
  * @param options - Build options; other compiler options are forwarded to TypeScript.
  * @param options.cwd - Working directory. Defaults to `process.cwd()`.
- * @param options.tsconfig - Config path relative to `cwd`. Defaults to `tsconfig.json`.
+ * @param options.tsconfig - Config path relative to `cwd`. Tries `tsconfig.build.json` first, then falls back to `tsconfig.json`.
  * @param options.silent - Suppresses all logs except errors, including diagnostics. Defaults to `false`.
- * @param options.emptyOutDir - Removes the output directory once diagnostics pass, even with `noEmit`. Defaults to `true`.
+ * @param options.emptyOutDir - Removes the output directory once diagnostics pass when `noEmit` is not enabled. Defaults to `true`.
  * @param options.fileNames - Files added to those from the config. Defaults to `[]`.
  * @param options.define - Identifier replacements merged with the config's `define`, which takes precedence. Defaults to `{}`.
  * @param options.excludeDeclarations - Source files whose declarations are not written, added to the config's list. Defaults to `[]`.
  * @param options.commandLine - Extra `tsc` command-line arguments that override compiler options. Defaults to `[]`.
- * @param options.noNoEmit - Overrides `noEmit` to `false` even if enabled in config or CLI. Defaults to `false`.
  * @param options.outDir - Output directory. Falls back to the config, then to `dist` for logging and cleanup.
  * @param options.rootDir - Source directory. Falls back to the config, then to `src` for logging.
  * @param options.paths - Path aliases to rewrite. Defaults to the config's `paths`.
- * @param options.noEmit - Forwarded to TypeScript. Defaults to `false`.
- * @param options.rewriteRelativeImportExtensions - Rewrites TypeScript extensions in import/export specifiers. Defaults to `true` when `allowImportingTsExtensions` is `true`, otherwise `false`.
  * @returns A promise that resolves when the build ends, or early on config, command-line or program diagnostics.
  * @throws Rethrows errors raised while loading, compiling or writing files.
  * @example
- * await builder({ cwd: './packages/core', tsconfig: 'tsconfig.build.json' });
+ * await builder({ cwd: './packages/core', tsconfig: 'tsconfig.custom.json' });
  */
 export async function builder({
   commandLine = [],
@@ -82,9 +77,8 @@ export async function builder({
   emptyOutDir = true,
   excludeDeclarations = [],
   fileNames = [],
-  noNoEmit = false,
   silent = false,
-  tsconfig = 'tsconfig.json',
+  tsconfig,
   ...options
 }: Partial<BuilderOptions> = {}) {
   const start = performance.now();
@@ -93,7 +87,16 @@ export async function builder({
   setSilent(silent);
 
   try {
-    const configPath = path.resolve(cwd, tsconfig);
+    let configPath = path.resolve(cwd, 'tsconfig.build.json');
+
+    if (!tsconfig) {
+      if (!(await canAccess(configPath))) {
+        configPath = path.resolve(cwd, 'tsconfig.json');
+      }
+    } else {
+      configPath = path.resolve(cwd, tsconfig);
+    }
+
     const configFile = await api.parseConfigFile(configPath);
     const command = await api.parseCommandLine([...fileNames, ...commandLine]);
 
@@ -108,11 +111,6 @@ export async function builder({
     const absoluteOutDir = path.resolve(cwd, outDir);
     const absoluteRootDir = path.resolve(cwd, rootDir);
     const paths = compilerOptions.paths ?? {};
-    const noEmit = noNoEmit ? false : (compilerOptions.noEmit ?? false);
-
-    const rewriteRelativeImportExtensions =
-      compilerOptions.rewriteRelativeImportExtensions ??
-      (compilerOptions.allowImportingTsExtensions ? true : false);
 
     const rawOptions = {
       ...(isRecord(configFile.raw) ? configFile.raw : {}),
@@ -165,11 +163,7 @@ export async function builder({
 
     await using program = await api.createProgram(
       [...configFile.fileNames, ...command.fileNames],
-      {
-        ...compilerOptions,
-        noEmit,
-        rewriteRelativeImportExtensions,
-      },
+      compilerOptions,
     );
 
     const diagnostics = [
@@ -193,7 +187,7 @@ export async function builder({
     }
 
     // Clear stale output only after diagnostics pass.
-    if (emptyOutDir) {
+    if (emptyOutDir && !compilerOptions.noEmit) {
       await rm(path.resolve(absoluteOutDir), {
         force: true,
         recursive: true,
@@ -228,7 +222,9 @@ export async function builder({
             aliasPrefixes,
             define: resolvedDefine,
             preserveJsx: compilerOptions.jsx === JsxEmit.Preserve,
-            rewrite: rewriteRelativeImportExtensions,
+            rewrite:
+              compilerOptions.rewriteRelativeImportExtensions ??
+              (compilerOptions.allowImportingTsExtensions ? true : false),
             sourceFileName,
           }),
         );

@@ -34,10 +34,6 @@ cmd
     description: 'Remove output directory before building',
     kind: 'flag',
   })
-  .option('noNoEmit', {
-    description: 'Override noEmit to allow emitting output',
-    kind: 'flag',
-  })
   .option('excludeDeclarations', {
     description: 'Declaration files to skip when emitting',
     kind: 'variadic',

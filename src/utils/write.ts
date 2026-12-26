@@ -1,11 +1,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename */
-import {
-  access,
-  constants,
-  writeFile as fsWriteFile,
-  mkdir,
-} from 'node:fs/promises';
+import { writeFile as fsWriteFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+
+import { canAccess } from './access.ts';
 
 /** Writes content to a file, creating directories if needed */
 export const writeFile = async (
@@ -14,9 +11,7 @@ export const writeFile = async (
 ): Promise<void> => {
   const dir = path.dirname(filePath);
 
-  try {
-    await access(dir, constants.R_OK | constants.W_OK);
-  } catch {
+  if (!(await canAccess(dir))) {
     await mkdir(dir, { recursive: true });
   }
 
