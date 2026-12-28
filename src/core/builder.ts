@@ -11,7 +11,7 @@ import path from 'node:path';
 import { canAccess } from '#/utils/access.ts';
 import { visit } from '#/utils/ast-visit.ts';
 import { type Define, resolveDefine } from '#/utils/define.ts';
-import { isRecord } from '#/utils/is.ts';
+import { isEmptyEmit, isRecord } from '#/utils/is.ts';
 import {
   logBuildSummary,
   logError,
@@ -37,9 +37,6 @@ export interface BuilderOptions extends CompilerOptions {
   /** Removes the output directory before writing files. */
   emptyOutDir: boolean;
 
-  /** Source files whose declaration output is skipped. */
-  excludeDeclarations: string[];
-
   /** Files compiled in addition to those from the config. */
   fileNames: string[];
 
@@ -64,7 +61,6 @@ export interface BuilderOptions extends CompilerOptions {
  * @param options.emptyOutDir - Removes the output directory once diagnostics pass when `noEmit` is not enabled. Defaults to `true`.
  * @param options.fileNames - Files added to those from the config. Defaults to `[]`.
  * @param options.define - Identifier replacements merged with the config's `define`, which takes precedence. Defaults to `{}`.
- * @param options.excludeDeclarations - Source files whose declarations are not written, added to the config's list. Defaults to `[]`.
  * @param options.commandLine - Extra `tsc` command-line arguments that override compiler options. Defaults to `[]`.
  * @param options.outDir - Output directory. Falls back to the config, then to `dist` for logging and cleanup.
  * @param options.rootDir - Source directory. Falls back to the config, then to `src` for logging.
@@ -79,7 +75,6 @@ export async function builder({
   cwd = process.cwd(),
   define = {},
   emptyOutDir = true,
-  excludeDeclarations = [],
   fileNames = [],
   silent = false,
   skipEmptyEmit = true,
@@ -129,13 +124,6 @@ export async function builder({
       },
       cwd,
     );
-
-    const resolvedExcludeDeclarations = [
-      ...(Array.isArray(rawOptions.excludeDeclarations)
-        ? rawOptions.excludeDeclarations
-        : []),
-      ...(Array.isArray(excludeDeclarations) ? excludeDeclarations : []),
-    ] satisfies string[];
 
     const aliasPrefixes = Object.keys(paths).map((alias) =>
       alias.replace(/\*$/, ''),
@@ -208,21 +196,10 @@ export async function builder({
       const emitStart = performance.now();
 
       if (sourceFileName) {
-        const { sourceFile } = await api.createSourceFile(rootedFilePath, text);
+        const { sourceFile } = await api.createSourceFile(sourceFileName, text);
 
         // Skip files whose emitted output is only `export {};`.
-        if (skipEmptyEmit && text.trim() === 'export {};') {
-          continue;
-        }
-
-        // Skip declaration output for source files listed in excludeDeclarations.
-        if (
-          sourceFile.isDeclarationFile &&
-          resolvedExcludeDeclarations.some(
-            (excludeDeclaration) =>
-              path.resolve(cwd, excludeDeclaration) === sourceFileName,
-          )
-        ) {
+        if (skipEmptyEmit && isEmptyEmit(sourceFile)) {
           continue;
         }
 

@@ -1,7 +1,7 @@
 {
   "name": "@dephub/tsb",
   "type": "module",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Type-check and build TypeScript projects with alias rewriting, import extension conversion, and compile-time defines.",
   "types": "dist/index.d.ts",
   "main": "dist/index.js",

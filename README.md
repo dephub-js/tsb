@@ -52,7 +52,7 @@ await builder({
 
 ### Configuration ⚙️
 
-`define` and `excludeDeclarations` are top-level keys in your tsconfig file. A `define` value starting with `$` is read from `package.json`.
+`define` is a top-level key in your tsconfig file. A `define` value starting with `$` is read from `package.json`.
 
 **`tsconfig.build.json`**
 
@@ -67,8 +67,7 @@ await builder({
   "define": {
     "__PKG_VERSION__": "$version"
   },
-  "exclude": ["**/*.test.ts", "node_modules", "dist"],
-  "excludeDeclarations": ["src/cli.ts"]
+  "exclude": ["**/*.test.ts", "node_modules", "dist"]
 }
 ```
 

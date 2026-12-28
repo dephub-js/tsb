@@ -38,11 +38,6 @@ cmd
     description: 'Do not skip empty declaration files (`export {};`)',
     kind: 'flag',
   })
-  .option('excludeDeclarations', {
-    description: 'Declaration files to skip when emitting',
-    kind: 'variadic',
-    optional: true,
-  })
   .handler(
     async ({
       args,

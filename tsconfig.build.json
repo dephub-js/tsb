@@ -7,7 +7,6 @@
     "rootDir": "src"
   },
   "exclude": ["**/*.test.ts", "node_modules", "dist"],
-  "excludeDeclarations": ["./src/cli.ts"],
   "define": {
     "__PKG_DESCRIPTION__": "$description",
     "__PKG_NAME__": "$name",
